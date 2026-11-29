@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ПОМЕХИ — Авторизация TikTok</title>
+<style>
+  body { font-family:-apple-system,'Segoe UI',Roboto,sans-serif; background:#0d111a; color:#eef1f6; display:flex; align-items:center; justify-content:center; min-height:100vh; margin:0; }
+  .box { max-width:560px; padding:40px; text-align:center; }
+  code { display:block; margin:20px auto; padding:18px 22px; background:#161d2c; border:1px solid #2c3850; border-radius:12px; word-break:break-all; font-size:1em; text-align:left; white-space:pre-wrap; }
+  button { padding:12px 28px; border-radius:999px; border:0; background:#e8405a; color:#fff; font-weight:600; cursor:pointer; font-size:1em; }
+  h1 { font-size:1.5em; }
+  p.hint { color:#9fb0c8; }
+  .err { color:#ff8095; }
+</style></head>
+<body><div class="box">
+<h1>Авторизация TikTok</h1>
+<p class="hint" id="st">Читаем ответ от TikTok…</p>
+<code id="out" style="display:none"></code>
+<button id="copy" style="display:none" onclick="cp()">Копировать</button>
+<p class="hint err" id="err"></p>
+</div>
+<script>
+  const p = new URLSearchParams(location.search);
+  const code = p.get('code'), state = p.get('state'), error = p.get('error');
+  const out = document.getElementById('out'), st = document.getElementById('st'), err = document.getElementById('err'), btn = document.getElementById('copy');
+  if (error) { st.textContent = 'TikTok вернул ошибку:'; out.style.display='block'; out.textContent = error + (p.get('error_description') ? '\n' + p.get('error_description') : ''); }
+  else if (code) {
+    st.textContent = 'Код авторизации получен. Скопируйте строку ниже и отправьте Алисе №2.';
+    out.style.display = 'block';
+    out.textContent = 'CODE: ' + code + (state ? '\nSTATE: ' + state : '');
+    btn.style.display = 'inline-block';
+  } else {
+    st.textContent = 'Кода в адресе нет. Откройте ссылку из запроса авторизации заново.';
+    out.style.display = 'block'; out.textContent = location.href;
+  }
+  function cp(){ navigator.clipboard.writeText(out.textContent).then(()=>{btn.textContent='Скопировано ✓'; setTimeout(()=>btn.textContent='Копировать',2000);}); }
+</script>
+</body></html>
