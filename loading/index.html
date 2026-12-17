@@ -63,9 +63,9 @@ canvas{display:block; background:#171a20; border-radius:8px; cursor:pointer}
   </section>
   <section class="right">
     <div class="snake-card">
-      <header><span>Змейка · v3</span><span id="score">Счёт 0 · рекорд 0</span></header>
+      <header><span>Змейка · авто · v4</span><span id="score">Счёт 0 · рекорд 0</span></header>
       <canvas id="snake" width="300" height="300"></canvas>
-      <p class="hint">Стрелки или WASD — управление.<br>После проигрыша новая игра начнётся сама через пару секунд; клик или пробел — сразу.</p>
+      <p class="hint">Змейка играет сама — просто смотри.<br>Клик или пробел ускорят новую игру.</p>
     </div>
   </section>
 </main>
@@ -125,9 +125,27 @@ function reset(){
   snake=[{x:7,y:7},{x:6,y:7},{x:5,y:7}]; dir={x:1,y:0}; nextDir=dir;
   score=0; dead=false; acc=0; deadAcc=0; food=newFood(); updScore();
 }
-function updScore(){ $("score").textContent="Счёт "+score+" · рекорд "+best }
+function updScore(){ $("score").textContent="Бот · счёт "+score+" · рекорд "+best }
 function saveBest(){ if(score>best){ best=score; try{ localStorage.setItem("kog_snake_best",String(best)) }catch(e){} updScore() } }
+function autopilot(){
+  var hx=snake[0].x, hy=snake[0].y, bestD=1e9, best=null;
+  for(var i=0;i<4;i++){
+    var nd=DIRS[i];
+    if(nd.x===-dir.x && nd.y===-dir.y) continue;
+    var nx=hx+nd.x, ny=hy+nd.y;
+    if(nx<0||ny<0||nx>=N||ny>=N) continue;
+    var hit=false;
+    for(var j=0;j<snake.length-1;j++){ if(snake[j].x===nx&&snake[j].y===ny){hit=true;break} }
+    if(hit) continue;
+    var d=Math.abs(nx-food.x)+Math.abs(ny-food.y);
+    if(nx===food.x&&ny===food.y) d-=5;
+    d+=Math.random()*0.4;
+    if(d<bestD){ bestD=d; best=nd }
+  }
+  nextDir=best||dir;
+}
 function step(){
+  autopilot();
   dir=nextDir;
   var h={x:snake[0].x+dir.x, y:snake[0].y+dir.y};
   if(h.x<0||h.y<0||h.x>=N||h.y>=N){ dead=true; saveBest(); return }
@@ -166,14 +184,6 @@ function draw(now){
 }
 var KEYS={ArrowUp:0,ArrowDown:1,ArrowLeft:2,ArrowRight:3,KeyW:0,KeyS:1,KeyA:2,KeyD:3};
 var DIRS=[{x:0,y:-1},{x:0,y:1},{x:-1,y:0},{x:1,y:0}];
-document.addEventListener("keydown", function(e){
-  if(dead && (e.code==="Space"||e.code==="Enter")){ e.preventDefault(); reset(); return }
-  var d=KEYS[e.code]; if(d===undefined) return;
-  e.preventDefault();
-  var nd=DIRS[d];
-  if(nd.x===-dir.x&&nd.y===-dir.y) return;
-  nextDir=nd;
-});
 function restartIfDead(){ if(dead) reset() }
 /* в окне загрузки GMod клик до канваса может не доходить — слушаем весь документ и все типы нажатий */
 document.addEventListener("mousedown", restartIfDead);
