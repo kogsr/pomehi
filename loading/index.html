@@ -65,7 +65,7 @@ canvas{display:block; background:#171a20; border-radius:8px; cursor:pointer}
     <div class="snake-card">
       <header><span>Змейка</span><span id="score">Счёт 0 · рекорд 0</span></header>
       <canvas id="snake" width="300" height="300"></canvas>
-      <p class="hint">Стрелки или WASD — управление.<br>Проиграл — кликни по полю, чтобы начать заново.</p>
+      <p class="hint">Стрелки или WASD — управление.<br>Проиграл — клик по полю или пробел.</p>
     </div>
   </section>
 </main>
@@ -161,19 +161,25 @@ function draw(now){
     CX.fillStyle="#f0a83c"; CX.font="bold 22px Segoe UI, Arial";
     CX.fillText("Проиграно", CV.width/2, CV.height/2-10);
     CX.fillStyle="#8f959f"; CX.font="14px Segoe UI, Arial";
-    CX.fillText("Клик — заново", CV.width/2, CV.height/2+16);
+    CX.fillText("Клик или пробел — заново", CV.width/2, CV.height/2+16);
   }
 }
 var KEYS={ArrowUp:0,ArrowDown:1,ArrowLeft:2,ArrowRight:3,KeyW:0,KeyS:1,KeyA:2,KeyD:3};
 var DIRS=[{x:0,y:-1},{x:0,y:1},{x:-1,y:0},{x:1,y:0}];
 document.addEventListener("keydown", function(e){
+  if(dead && (e.code==="Space"||e.code==="Enter")){ e.preventDefault(); reset(); return }
   var d=KEYS[e.code]; if(d===undefined) return;
   e.preventDefault();
   var nd=DIRS[d];
   if(nd.x===-dir.x&&nd.y===-dir.y) return;
   nextDir=nd;
 });
-CV.addEventListener("click", function(){ if(dead) reset() });
+function restartIfDead(){ if(dead) reset() }
+/* в CEF загрузочного окна click бывает капризным — дублируем по mousedown/touch/правой кнопке */
+CV.addEventListener("click", restartIfDead);
+CV.addEventListener("mousedown", restartIfDead);
+CV.addEventListener("touchstart", restartIfDead);
+CV.addEventListener("contextmenu", function(e){ e.preventDefault(); restartIfDead() });
 reset();
 requestAnimationFrame(loop);
 function loop(now){
