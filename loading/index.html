@@ -63,7 +63,7 @@ canvas{display:block; background:#171a20; border-radius:8px; cursor:pointer}
   </section>
   <section class="right">
     <div class="snake-card">
-      <header><span>Змейка</span><span id="score">Счёт 0 · рекорд 0</span></header>
+      <header><span>Змейка · v3</span><span id="score">Счёт 0 · рекорд 0</span></header>
       <canvas id="snake" width="300" height="300"></canvas>
       <p class="hint">Стрелки или WASD — управление.<br>После проигрыша новая игра начнётся сама через пару секунд; клик или пробел — сразу.</p>
     </div>
@@ -182,6 +182,8 @@ document.addEventListener("pointerdown", restartIfDead);
 CV.addEventListener("click", restartIfDead);
 CV.addEventListener("contextmenu", function(e){ e.preventDefault() });
 reset();
+/* страховка: если rAF в окне загрузки GMod троттлится, watchdog дотикает рестарт сам */
+setInterval(function(){ if(dead && deadAcc>2200){ deadAcc=0; reset() } }, 400);
 requestAnimationFrame(loop);
 function loop(now){
   if(!dead && !document.hidden){
