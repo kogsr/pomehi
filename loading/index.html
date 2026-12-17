@@ -22,6 +22,10 @@ body{font-family:"Segoe UI", Roboto, Arial, sans-serif; background:var(--bg); co
     var(--bg);
   background-size:auto,auto,44px 44px,44px 44px,auto;
 }
+#scan{position:fixed; left:0; right:0; height:120px; z-index:0; pointer-events:none;
+  background:linear-gradient(to bottom, transparent, rgba(240,168,60,.05), transparent);
+  animation:scan 9s linear infinite}
+@keyframes scan{from{top:-140px} to{top:100%}}
 #wrap{position:relative; z-index:1; height:100%; display:flex; align-items:center; justify-content:center; gap:56px; padding:32px}
 .left{max-width:520px; width:100%}
 .logo{display:flex; align-items:baseline; gap:12px}
@@ -36,18 +40,32 @@ h1{font-size:clamp(22px,3vw,30px); margin:26px 0 14px; font-weight:700}
 .meta dt{color:var(--muted); font-size:11.5px; text-transform:uppercase; letter-spacing:1px}
 .meta dd{margin-top:3px; color:var(--text)}
 .right{display:flex; flex-direction:column; align-items:center; gap:10px}
-.snake-card{background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:14px; box-shadow:0 20px 60px rgba(0,0,0,.45)}
-.snake-card header{display:flex; justify-content:space-between; align-items:center; gap:16px; font-size:13px; letter-spacing:2px; color:var(--accent); text-transform:uppercase; margin-bottom:10px}
-#score{color:var(--muted); letter-spacing:0; text-transform:none; font-size:12.5px}
-canvas{display:block; background:#171a20; border-radius:8px; cursor:pointer}
-.hint{margin-top:10px; font-size:12.5px; color:var(--muted); text-align:center; max-width:300px; line-height:1.45}
-#tips{position:fixed; bottom:18px; left:0; right:0; z-index:1; text-align:center; font-size:13px; color:var(--muted)}
-#tips b{color:var(--accent)}
+.news-card{background:var(--surface); border:1px solid var(--line); border-radius:var(--r);
+  padding:18px; width:340px; min-height:190px; box-shadow:0 20px 60px rgba(0,0,0,.45);
+  display:flex; flex-direction:column; gap:12px}
+.news-card header{display:flex; justify-content:space-between; align-items:center; gap:16px;
+  font-size:13px; letter-spacing:2px; color:var(--accent); text-transform:uppercase}
+.news-card header .ver{color:var(--muted); letter-spacing:0; text-transform:none; font-size:11.5px}
+#ntag{font-size:11px; letter-spacing:2px; text-transform:uppercase; color:#14161b;
+  background:var(--accent); border-radius:6px; padding:3px 9px; font-weight:700; align-self:flex-start}
+#ntext{font-size:16.5px; line-height:1.5; color:var(--text); flex:1; transition:opacity .35s, transform .35s}
+#ntext.fade{opacity:0; transform:translateY(6px)}
+#nmeta{display:flex; justify-content:space-between; font-size:11.5px; color:var(--muted)}
+#ticker{position:fixed; bottom:0; left:0; right:0; z-index:1; height:34px;
+  background:rgba(20,22,27,.92); border-top:1px solid var(--line);
+  display:flex; align-items:center; overflow:hidden}
+#ticker .label{flex:0 0 auto; padding:0 14px; font-size:11.5px; letter-spacing:2px; text-transform:uppercase;
+  color:var(--accent); border-right:1px solid var(--line); height:100%; display:flex; align-items:center; background:rgba(240,168,60,.08)}
+#ticker .lane{white-space:nowrap; font-size:13px; color:var(--muted); padding-left:24px;
+  animation:tick 48s linear infinite}
+#ticker .lane b{color:var(--accent); font-weight:600}
+@keyframes tick{from{transform:translateX(0)} to{transform:translateX(-50%)}}
 @media (max-width:960px){ #wrap{flex-direction:column; gap:24px; justify-content:center} .right{order:-1} }
 </style>
 </head>
 <body>
 <div id="bg"></div>
+<div id="scan"></div>
 <main id="wrap">
   <section class="left">
     <div class="logo"><b>KoG</b><span>Serious Roleplay</span></div>
@@ -62,14 +80,18 @@ canvas{display:block; background:#171a20; border-radius:8px; cursor:pointer}
     </dl>
   </section>
   <section class="right">
-    <div class="snake-card">
-      <header><span>Змейка · авто · v4</span><span id="score">Счёт 0 · рекорд 0</span></header>
-      <canvas id="snake" width="300" height="300"></canvas>
-      <p class="hint">Змейка играет сама — просто смотри.<br>Клик или пробел ускорят новую игру.</p>
+    <div class="news-card">
+      <header><span>Эфир KoG</span><span class="ver">без ввода · v5</span></header>
+      <span id="ntag">ГОРОД</span>
+      <div id="ntext">Настраиваем частоты эфира…</div>
+      <div id="nmeta"><span id="nnum">выпуск 1</span><span>эфир идёт без пауз</span></div>
     </div>
   </section>
 </main>
-<footer id="tips"></footer>
+<footer id="ticker">
+  <div class="label">KoG Live</div>
+  <div class="lane" id="lane"></div>
+</footer>
 <script>
 (function(){
 "use strict";
@@ -97,116 +119,76 @@ window.DownloadingFile=function(f){ inGame=true; stopDemo(); if(f)setFile(f) };
 window.SetStatusChanged=function(s){ if(s)setStatus(s) };
 window.AllDownloadsComplete=function(){ needF=0; updBar(); setPct(100); setFile("Готово, запускаем карту…"); setStatus("Почти готово…") };
 window.GameStarting=function(){ setPct(100); setStatus("Добро пожаловать на KoG!") };
-/* ---------- советы ---------- */
-var tips=[
-  "Двойные двери покупаются одной кнопкой — цена суммарная.",
-  "Свой клан: /клан создать <название> <ТЕГ>.",
-  "У мэра есть доска законов — /доска.",
-  "Спорят на улице? Честная работа надёжнее войны."
+/* ---------- эфир KoG ---------- */
+var NEWS=[
+  ["ГОРОД","Шлагбаум снова сломан. Полиция ищет виновного среди всех бездомных подряд."],
+  ["ГОРОД","Фонарь на углу 4-й улицы горит уже третий день. Он не знает покоя."],
+  ["ГОРОД","Мэр пообещал ремонт дорог. Это была его первая новость за месяц."],
+  ["ГОРОД","Кто-то закрасил граффити. Кто-то другой уже рисует новое."],
+  ["ГОРОД","На вокзале появилось расписание. Куда-то. Читайте на доске."],
+  ["ЭКОНОМИКА","Курс рубля на сервере стабилен: 1 рубль = 1 рубль. Аналитики гордятся."],
+  ["ЭКОНОМИКА","Принтер в подвале заработал. Соседи в шоке, хозяин в бане."],
+  ["ЭКОНОМИКА","Банкир повысил процент по вкладам. Теперь это 0.001%."],
+  ["ЭКОНОМИКА","Минимальная зарплата выросла до размера минимальной зарплаты."],
+  ["ЭКОНОМИКА","Специалисты изучают, куда деваются деньги из принтеров. Специалисты боятся."],
+  ["РАЗЫСК","Гражданин в маске съел городские цветы. Мотивы выясняются."],
+  ["РАЗЫСК","Разыскивается бездомный, который украл у бездомного бездомность."],
+  ["РАЗЫСК","Маньяк уехал в отпуск. Ориентировка обновляется каждую минуту."],
+  ["РАЗЫСК","Патруль сообщает: на улице тихо. Слишком тихо."],
+  ["СЛУХИ","У одной собаки рейтинг 5★. Проверять это не решается никто."],
+  ["СЛУХИ","Говорят, в подвале кафе есть второй принтер. Не заходите туда."],
+  ["СЛУХИ","Ходят слухи, что у мэра есть пароль от города. Но он его забыл."],
+  ["СЛУХИ","Клановая война может начаться в любой момент. Или не начаться. Или в другой."],
+  ["СЛУХИ","Некоторые утверждают, что видели честного политика. Не подтверждают."],
+  ["ПРОИСШЕСТВИЕ","Грузовик с пиццей застрял на мосту. Мафия уже на месте."],
+  ["ПРОИСШЕСТВИЕ","Гражданин купил вторую дверь пары бесплатно и не поверил в это."],
+  ["ПРОИСШЕСТВИЕ","Бездомный собрал 12 000$ и ушёл в закат. Красиво."],
+  ["ПРОИСШЕСТВИЕ","Телохранитель защитил клиента от маньяка. И от клиента."],
+  ["ПРОИСШЕСТВИЕ","Собака съела расчёску. Хозяин в трауре по более важной вещи."],
+  ["СОВЕТ","F2 — меню профессий. Двери — по E."],
+  ["СОВЕТ","Не стой между маньяком и его работой."],
+  ["СОВЕТ","Покупай двери парой: вторая бесплатно."],
+  ["СОВЕТ","Уважай чужой принтер. Это чей-то дом."],
+  ["СОВЕТ","Скинутое оружие по Q поднимают даже копы. Особенно копы."],
+  ["ОБЪЯВЛЕНИЯ","Кофейня у моста ищет бариста. Опыт не важен, руки важны."],
+  ["ОБЪЯВЛЕНИЯ","Потерялась расчёска собаки. Награда: собака не скажет спасибо."],
+  ["ОБЪЯВЛЕНИЯ","Продаю мост. Торг у моста."],
+  ["ОБЪЯВЛЕНИЯ","Ищем свидетелей того, что тут вообще происходило. Пишите в чат."],
+  ["ОБЪЯВЛЕНИЯ","Администрация напоминает: токен счастья не выдаётся. Просите в чате."],
+  ["ПОГОДА","Туман. Или не туман. Заряда фонарика не хватило проверить."]
 ];
-var ti=0;
-function nextTip(){ ti=(ti+1)%tips.length; $("tips").innerHTML="<b>KoG:</b> "+tips[ti] }
-$("tips").innerHTML="<b>KoG:</b> "+tips[0];
-setInterval(nextTip,6000);
-/* ---------- змейка ---------- */
-var CV=$("snake"), CX=CV.getContext("2d");
-var N=15, CELL=CV.width/N;
-var snake, dir, nextDir, food, score, dead, acc, lastT=0, deadAcc=0;
-var best=0;
-try{ best=parseInt(localStorage.getItem("kog_snake_best")||"0",10)||0 }catch(e){}
-function newFood(){
-  while(true){
-    var f={x:Math.floor(Math.random()*N), y:Math.floor(Math.random()*N)}, hit=false;
-    for(var i=0;i<snake.length;i++){ if(snake[i].x===f.x&&snake[i].y===f.y){hit=true;break} }
-    if(!hit) return f;
-  }
+var order=[], ni=0, issue=1;
+function shuffled(){ var a=NEWS.map(function(_,i){return i}), s;
+  for(var i=a.length-1;i>0;i--){ s=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[s]; a[s]=t }
+  return a; }
+function nextNews(){
+  if(ni>=order.length){ order=shuffled(); ni=0; if(order[0]===lastIdx){ ni=1 } }
+  var idx=order[ni]; lastIdx=idx; ni++;
+  var el=$("ntext"), tag=$("ntag");
+  el.classList.add("fade");
+  setTimeout(function(){
+    tag.textContent=NEWS[idx][0];
+    el.textContent=NEWS[idx][1];
+    $("nnum").textContent="выпуск "+(issue++);
+    el.classList.remove("fade");
+  },360);
 }
-function reset(){
-  snake=[{x:7,y:7},{x:6,y:7},{x:5,y:7}]; dir={x:1,y:0}; nextDir=dir;
-  score=0; dead=false; acc=0; deadAcc=0; food=newFood(); updScore();
-}
-function updScore(){ $("score").textContent="Бот · счёт "+score+" · рекорд "+best }
-function saveBest(){ if(score>best){ best=score; try{ localStorage.setItem("kog_snake_best",String(best)) }catch(e){} updScore() } }
-function autopilot(){
-  var hx=snake[0].x, hy=snake[0].y, bestD=1e9, best=null;
-  for(var i=0;i<4;i++){
-    var nd=DIRS[i];
-    if(nd.x===-dir.x && nd.y===-dir.y) continue;
-    var nx=hx+nd.x, ny=hy+nd.y;
-    if(nx<0||ny<0||nx>=N||ny>=N) continue;
-    var hit=false;
-    for(var j=0;j<snake.length-1;j++){ if(snake[j].x===nx&&snake[j].y===ny){hit=true;break} }
-    if(hit) continue;
-    var d=Math.abs(nx-food.x)+Math.abs(ny-food.y);
-    if(nx===food.x&&ny===food.y) d-=5;
-    d+=Math.random()*0.4;
-    if(d<bestD){ bestD=d; best=nd }
-  }
-  nextDir=best||dir;
-}
-function step(){
-  autopilot();
-  dir=nextDir;
-  var h={x:snake[0].x+dir.x, y:snake[0].y+dir.y};
-  if(h.x<0||h.y<0||h.x>=N||h.y>=N){ dead=true; saveBest(); return }
-  for(var i=0;i<snake.length-1;i++){ if(snake[i].x===h.x&&snake[i].y===h.y){ dead=true; saveBest(); return } }
-  snake.unshift(h);
-  if(h.x===food.x&&h.y===food.y){ score++; food=newFood(); updScore() } else { snake.pop() }
-}
-function rr(x,y,w,h,r){
-  CX.beginPath(); CX.moveTo(x+r,y); CX.arcTo(x+w,y,x+w,y+h,r); CX.arcTo(x+w,y+h,x,y+h,r);
-  CX.arcTo(x,y+h,x,y,r); CX.arcTo(x,y,x+w,y,r); CX.closePath();
-}
-function draw(now){
-  CX.clearRect(0,0,CV.width,CV.height);
-  CX.fillStyle="#171a20"; CX.fillRect(0,0,CV.width,CV.height);
-  CX.strokeStyle="rgba(255,255,255,0.03)"; CX.lineWidth=1;
-  for(var i=1;i<N;i++){
-    CX.beginPath(); CX.moveTo(i*CELL,0); CX.lineTo(i*CELL,CV.height); CX.stroke();
-    CX.beginPath(); CX.moveTo(0,i*CELL); CX.lineTo(CV.width,i*CELL); CX.stroke();
-  }
-  var pr=5+Math.sin(now/200)*1.6;
-  CX.fillStyle="#ff5a4d"; CX.beginPath();
-  CX.arc(food.x*CELL+CELL/2, food.y*CELL+CELL/2, pr, 0, 6.283); CX.fill();
-  for(var j=snake.length-1;j>=0;j--){
-    var s=snake[j], pad=(j===0)?2:3;
-    CX.fillStyle=(j===0)?"#ffc46a":"#f0a83c";
-    rr(s.x*CELL+pad, s.y*CELL+pad, CELL-pad*2, CELL-pad*2, 4); CX.fill();
-  }
-  if(dead){
-    CX.fillStyle="rgba(10,11,14,0.72)"; CX.fillRect(0,0,CV.width,CV.height);
-    CX.textAlign="center";
-    CX.fillStyle="#f0a83c"; CX.font="bold 22px Segoe UI, Arial";
-    CX.fillText("Проиграно", CV.width/2, CV.height/2-10);
-    CX.fillStyle="#8f959f"; CX.font="14px Segoe UI, Arial";
-    CX.fillText("Клик или пробел — сразу заново", CV.width/2, CV.height/2+16);
-  }
-}
-var KEYS={ArrowUp:0,ArrowDown:1,ArrowLeft:2,ArrowRight:3,KeyW:0,KeyS:1,KeyA:2,KeyD:3};
-var DIRS=[{x:0,y:-1},{x:0,y:1},{x:-1,y:0},{x:1,y:0}];
-function restartIfDead(){ if(dead) reset() }
-/* в окне загрузки GMod клик до канваса может не доходить — слушаем весь документ и все типы нажатий */
-document.addEventListener("mousedown", restartIfDead);
-document.addEventListener("touchstart", restartIfDead);
-document.addEventListener("pointerdown", restartIfDead);
-CV.addEventListener("click", restartIfDead);
-CV.addEventListener("contextmenu", function(e){ e.preventDefault() });
-reset();
-/* страховка: если rAF в окне загрузки GMod троттлится, watchdog дотикает рестарт сам */
-setInterval(function(){ if(dead && deadAcc>2200){ deadAcc=0; reset() } }, 400);
-requestAnimationFrame(loop);
-function loop(now){
-  if(!dead && !document.hidden){
-    acc+=now-lastT;
-    if(acc>=120){ acc=0; step() }
-  } else if(dead){
-    deadAcc+=now-lastT;
-    if(deadAcc>2200){ deadAcc=0; reset() }
-  }
-  lastT=now;
-  draw(now);
-  requestAnimationFrame(loop);
-}
+var lastIdx=-1;
+order=shuffled();
+setInterval(nextNews,5000);
+/* ---------- бегущая строка ---------- */
+var TIPS=[
+  "Двойные двери покупаются одной кнопкой — вторая бесплатно",
+  "Свой клан: /клан создать <название> <ТЕГ>",
+  "У мэра есть доска законов — /доска",
+  "Собака ходит только со своим инвентарём",
+  "Телохранитель: рейтинг растёт с каждым заказом",
+  "F2 — меню профессий, E — двери",
+  "Не оставляй принтер без присмотра",
+  "Спорят на улице? Честная работа надёжнее войны"
+];
+var html=TIPS.map(function(t){ return "<b>KoG</b> · "+t }).join("&nbsp;&nbsp;•&nbsp;&nbsp;");
+$("lane").innerHTML=html+" &nbsp;&nbsp;•&nbsp;&nbsp; "+html;
 })();
 </script>
 </body>
