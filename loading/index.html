@@ -65,7 +65,7 @@ canvas{display:block; background:#171a20; border-radius:8px; cursor:pointer}
     <div class="snake-card">
       <header><span>Змейка</span><span id="score">Счёт 0 · рекорд 0</span></header>
       <canvas id="snake" width="300" height="300"></canvas>
-      <p class="hint">Стрелки или WASD — управление.<br>Проиграл — клик по полю или пробел.</p>
+      <p class="hint">Стрелки или WASD — управление.<br>После проигрыша новая игра начнётся сама через пару секунд; клик или пробел — сразу.</p>
     </div>
   </section>
 </main>
@@ -111,7 +111,7 @@ setInterval(nextTip,6000);
 /* ---------- змейка ---------- */
 var CV=$("snake"), CX=CV.getContext("2d");
 var N=15, CELL=CV.width/N;
-var snake, dir, nextDir, food, score, dead, acc, lastT=0;
+var snake, dir, nextDir, food, score, dead, acc, lastT=0, deadAcc=0;
 var best=0;
 try{ best=parseInt(localStorage.getItem("kog_snake_best")||"0",10)||0 }catch(e){}
 function newFood(){
@@ -123,7 +123,7 @@ function newFood(){
 }
 function reset(){
   snake=[{x:7,y:7},{x:6,y:7},{x:5,y:7}]; dir={x:1,y:0}; nextDir=dir;
-  score=0; dead=false; acc=0; food=newFood(); updScore();
+  score=0; dead=false; acc=0; deadAcc=0; food=newFood(); updScore();
 }
 function updScore(){ $("score").textContent="Счёт "+score+" · рекорд "+best }
 function saveBest(){ if(score>best){ best=score; try{ localStorage.setItem("kog_snake_best",String(best)) }catch(e){} updScore() } }
@@ -161,7 +161,7 @@ function draw(now){
     CX.fillStyle="#f0a83c"; CX.font="bold 22px Segoe UI, Arial";
     CX.fillText("Проиграно", CV.width/2, CV.height/2-10);
     CX.fillStyle="#8f959f"; CX.font="14px Segoe UI, Arial";
-    CX.fillText("Клик или пробел — заново", CV.width/2, CV.height/2+16);
+    CX.fillText("Клик или пробел — сразу заново", CV.width/2, CV.height/2+16);
   }
 }
 var KEYS={ArrowUp:0,ArrowDown:1,ArrowLeft:2,ArrowRight:3,KeyW:0,KeyS:1,KeyA:2,KeyD:3};
@@ -175,17 +175,21 @@ document.addEventListener("keydown", function(e){
   nextDir=nd;
 });
 function restartIfDead(){ if(dead) reset() }
-/* в CEF загрузочного окна click бывает капризным — дублируем по mousedown/touch/правой кнопке */
+/* в окне загрузки GMod клик до канваса может не доходить — слушаем весь документ и все типы нажатий */
+document.addEventListener("mousedown", restartIfDead);
+document.addEventListener("touchstart", restartIfDead);
+document.addEventListener("pointerdown", restartIfDead);
 CV.addEventListener("click", restartIfDead);
-CV.addEventListener("mousedown", restartIfDead);
-CV.addEventListener("touchstart", restartIfDead);
-CV.addEventListener("contextmenu", function(e){ e.preventDefault(); restartIfDead() });
+CV.addEventListener("contextmenu", function(e){ e.preventDefault() });
 reset();
 requestAnimationFrame(loop);
 function loop(now){
   if(!dead && !document.hidden){
     acc+=now-lastT;
     if(acc>=120){ acc=0; step() }
+  } else if(dead){
+    deadAcc+=now-lastT;
+    if(deadAcc>2200){ deadAcc=0; reset() }
   }
   lastT=now;
   draw(now);
