@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KoG | Serious Roleplay — загрузка</title>
+<style>
+:root{
+  --bg:#14161b; --surface:#1d2129; --text:#eae6da; --muted:#8f959f;
+  --accent:#f0a83c; --accent-hi:#ffc46a; --danger:#ff5a4d;
+  --line:rgba(240,168,60,.25); --r:14px;
+}
+*{box-sizing:border-box; margin:0; padding:0}
+html,body{height:100%}
+body{font-family:"Segoe UI", Roboto, Arial, sans-serif; background:var(--bg); color:var(--text); overflow:hidden}
+#bg{position:fixed; inset:0; z-index:0;
+  background:
+    radial-gradient(1200px 520px at 50% -10%, rgba(240,168,60,.14), transparent 60%),
+    radial-gradient(900px 600px at 88% 112%, rgba(240,168,60,.07), transparent 60%),
+    linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px),
+    var(--bg);
+  background-size:auto,auto,44px 44px,44px 44px,auto;
+}
+#wrap{position:relative; z-index:1; height:100%; display:flex; align-items:center; justify-content:center; gap:56px; padding:32px}
+.left{max-width:520px; width:100%}
+.logo{display:flex; align-items:baseline; gap:12px}
+.logo b{font-size:44px; letter-spacing:2px; color:var(--accent); font-weight:800}
+.logo span{font-size:15px; letter-spacing:4px; color:var(--muted); text-transform:uppercase}
+h1{font-size:clamp(22px,3vw,30px); margin:26px 0 14px; font-weight:700}
+.bar{height:10px; background:var(--surface); border:1px solid rgba(255,255,255,.07); border-radius:99px; overflow:hidden}
+#fill{height:100%; width:0%; background:linear-gradient(90deg,#d98f1f,var(--accent-hi)); border-radius:99px; transition:width .3s}
+.row{display:flex; justify-content:space-between; align-items:center; margin-top:10px; font-size:14px; color:var(--muted)}
+#fname{max-width:70%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.meta{display:grid; grid-template-columns:1fr 1fr; gap:12px 24px; margin-top:28px; font-size:14px}
+.meta dt{color:var(--muted); font-size:11.5px; text-transform:uppercase; letter-spacing:1px}
+.meta dd{margin-top:3px; color:var(--text)}
+.right{display:flex; flex-direction:column; align-items:center; gap:10px}
+.snake-card{background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:14px; box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.snake-card header{display:flex; justify-content:space-between; align-items:center; gap:16px; font-size:13px; letter-spacing:2px; color:var(--accent); text-transform:uppercase; margin-bottom:10px}
+#score{color:var(--muted); letter-spacing:0; text-transform:none; font-size:12.5px}
+canvas{display:block; background:#171a20; border-radius:8px; cursor:pointer}
+.hint{margin-top:10px; font-size:12.5px; color:var(--muted); text-align:center; max-width:300px; line-height:1.45}
+#tips{position:fixed; bottom:18px; left:0; right:0; z-index:1; text-align:center; font-size:13px; color:var(--muted)}
+#tips b{color:var(--accent)}
+@media (max-width:960px){ #wrap{flex-direction:column; gap:24px; justify-content:center} .right{order:-1} }
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<main id="wrap">
+  <section class="left">
+    <div class="logo"><b>KoG</b><span>Serious Roleplay</span></div>
+    <h1 id="status">Подключение к серверу…</h1>
+    <div class="bar"><div id="fill"></div></div>
+    <div class="row"><span id="pct">0%</span><span id="fname">Ожидание файлов…</span></div>
+    <dl class="meta">
+      <div><dt>Карта</dt><dd id="map">—</dd></div>
+      <div><dt>Режим</dt><dd id="mode">DarkRP</dd></div>
+      <div><dt>Сервер</dt><dd id="srv">KoG | Serious Roleplay | 18+</dd></div>
+      <div><dt>Адрес</dt><dd>80.47.6.18:25104</dd></div>
+    </dl>
+  </section>
+  <section class="right">
+    <div class="snake-card">
+      <header><span>Змейка</span><span id="score">Счёт 0 · рекорд 0</span></header>
+      <canvas id="snake" width="300" height="300"></canvas>
+      <p class="hint">Стрелки или WASD — управление.<br>Проиграл — кликни по полю, чтобы начать заново.</p>
+    </div>
+  </section>
+</main>
+<footer id="tips"></footer>
+<script>
+(function(){
+"use strict";
+/* ---------- GMod API ---------- */
+var totalF=0, needF=0, inGame=false, demoTimer=null;
+function $(id){return document.getElementById(id)}
+function setPct(p){p=Math.max(0,Math.min(100,Math.round(p)));$("fill").style.width=p+"%";$("pct").textContent=p+"%"}
+function setStatus(s){$("status").textContent=s}
+function setFile(f){$("fname").textContent=f}
+function updBar(){ if(totalF>0){ setPct((1-needF/totalF)*100) } }
+function stopDemo(){ if(demoTimer){ clearInterval(demoTimer); demoTimer=null } }
+function demo(){ if(inGame) return; var p=0;
+  demoTimer=setInterval(function(){ if(inGame){ stopDemo(); return } p=(p+7)%105; setPct(p); },700);
+}
+demo();
+window.GameDetails=function(sn,su,mn,mp,stid,gm){
+  inGame=true; stopDemo();
+  if(sn)$("srv").textContent=sn;
+  if(mn)$("map").textContent=mn;
+  if(gm)$("mode").textContent=gm;
+};
+window.SetFilesTotal=function(t){ inGame=true; stopDemo(); totalF=t; updBar() };
+window.SetFilesNeeded=function(n){ needF=n; updBar() };
+window.DownloadingFile=function(f){ inGame=true; stopDemo(); if(f)setFile(f) };
+window.SetStatusChanged=function(s){ if(s)setStatus(s) };
+window.AllDownloadsComplete=function(){ needF=0; updBar(); setPct(100); setFile("Готово, запускаем карту…"); setStatus("Почти готово…") };
+window.GameStarting=function(){ setPct(100); setStatus("Добро пожаловать на KoG!") };
+/* ---------- советы ---------- */
+var tips=[
+  "Двойные двери покупаются одной кнопкой — цена суммарная.",
+  "Свой клан: /клан создать <название> <ТЕГ>.",
+  "У мэра есть доска законов — /доска.",
+  "Спорят на улице? Честная работа надёжнее войны."
+];
+var ti=0;
+function nextTip(){ ti=(ti+1)%tips.length; $("tips").innerHTML="<b>KoG:</b> "+tips[ti] }
+$("tips").innerHTML="<b>KoG:</b> "+tips[0];
+setInterval(nextTip,6000);
+/* ---------- змейка ---------- */
+var CV=$("snake"), CX=CV.getContext("2d");
+var N=15, CELL=CV.width/N;
+var snake, dir, nextDir, food, score, dead, acc, lastT=0;
+var best=0;
+try{ best=parseInt(localStorage.getItem("kog_snake_best")||"0",10)||0 }catch(e){}
+function newFood(){
+  while(true){
+    var f={x:Math.floor(Math.random()*N), y:Math.floor(Math.random()*N)}, hit=false;
+    for(var i=0;i<snake.length;i++){ if(snake[i].x===f.x&&snake[i].y===f.y){hit=true;break} }
+    if(!hit) return f;
+  }
+}
+function reset(){
+  snake=[{x:7,y:7},{x:6,y:7},{x:5,y:7}]; dir={x:1,y:0}; nextDir=dir;
+  score=0; dead=false; acc=0; food=newFood(); updScore();
+}
+function updScore(){ $("score").textContent="Счёт "+score+" · рекорд "+best }
+function saveBest(){ if(score>best){ best=score; try{ localStorage.setItem("kog_snake_best",String(best)) }catch(e){} updScore() } }
+function step(){
+  dir=nextDir;
+  var h={x:snake[0].x+dir.x, y:snake[0].y+dir.y};
+  if(h.x<0||h.y<0||h.x>=N||h.y>=N){ dead=true; saveBest(); return }
+  for(var i=0;i<snake.length-1;i++){ if(snake[i].x===h.x&&snake[i].y===h.y){ dead=true; saveBest(); return } }
+  snake.unshift(h);
+  if(h.x===food.x&&h.y===food.y){ score++; food=newFood(); updScore() } else { snake.pop() }
+}
+function rr(x,y,w,h,r){
+  CX.beginPath(); CX.moveTo(x+r,y); CX.arcTo(x+w,y,x+w,y+h,r); CX.arcTo(x+w,y+h,x,y+h,r);
+  CX.arcTo(x,y+h,x,y,r); CX.arcTo(x,y,x+w,y,r); CX.closePath();
+}
+function draw(now){
+  CX.clearRect(0,0,CV.width,CV.height);
+  CX.fillStyle="#171a20"; CX.fillRect(0,0,CV.width,CV.height);
+  CX.strokeStyle="rgba(255,255,255,0.03)"; CX.lineWidth=1;
+  for(var i=1;i<N;i++){
+    CX.beginPath(); CX.moveTo(i*CELL,0); CX.lineTo(i*CELL,CV.height); CX.stroke();
+    CX.beginPath(); CX.moveTo(0,i*CELL); CX.lineTo(CV.width,i*CELL); CX.stroke();
+  }
+  var pr=5+Math.sin(now/200)*1.6;
+  CX.fillStyle="#ff5a4d"; CX.beginPath();
+  CX.arc(food.x*CELL+CELL/2, food.y*CELL+CELL/2, pr, 0, 6.283); CX.fill();
+  for(var j=snake.length-1;j>=0;j--){
+    var s=snake[j], pad=(j===0)?2:3;
+    CX.fillStyle=(j===0)?"#ffc46a":"#f0a83c";
+    rr(s.x*CELL+pad, s.y*CELL+pad, CELL-pad*2, CELL-pad*2, 4); CX.fill();
+  }
+  if(dead){
+    CX.fillStyle="rgba(10,11,14,0.72)"; CX.fillRect(0,0,CV.width,CV.height);
+    CX.textAlign="center";
+    CX.fillStyle="#f0a83c"; CX.font="bold 22px Segoe UI, Arial";
+    CX.fillText("Проиграно", CV.width/2, CV.height/2-10);
+    CX.fillStyle="#8f959f"; CX.font="14px Segoe UI, Arial";
+    CX.fillText("Клик — заново", CV.width/2, CV.height/2+16);
+  }
+}
+var KEYS={ArrowUp:0,ArrowDown:1,ArrowLeft:2,ArrowRight:3,KeyW:0,KeyS:1,KeyA:2,KeyD:3};
+var DIRS=[{x:0,y:-1},{x:0,y:1},{x:-1,y:0},{x:1,y:0}];
+document.addEventListener("keydown", function(e){
+  var d=KEYS[e.code]; if(d===undefined) return;
+  e.preventDefault();
+  var nd=DIRS[d];
+  if(nd.x===-dir.x&&nd.y===-dir.y) return;
+  nextDir=nd;
+});
+CV.addEventListener("click", function(){ if(dead) reset() });
+reset();
+requestAnimationFrame(loop);
+function loop(now){
+  if(!dead && !document.hidden){
+    acc+=now-lastT;
+    if(acc>=120){ acc=0; step() }
+  }
+  lastT=now;
+  draw(now);
+  requestAnimationFrame(loop);
+}
+})();
+</script>
+</body>
+</html>
