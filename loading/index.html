@@ -81,7 +81,7 @@ h1{font-size:clamp(22px,3vw,30px); margin:26px 0 14px; font-weight:700}
   </section>
   <section class="right">
     <div class="news-card">
-      <header><span>Эфир KoG</span><span class="ver">без ввода · v5</span></header>
+      <header><span>Эфир KoG</span><span class="ver">без ввода · v6</span></header>
       <span id="ntag">ГОРОД</span>
       <div id="ntext">Настраиваем частоты эфира…</div>
       <div id="nmeta"><span id="nnum">выпуск 1</span><span>эфир идёт без пауз</span></div>
@@ -191,5 +191,19 @@ var html=TIPS.map(function(t){ return "<b>KoG</b> · "+t }).join("&nbsp;&nbsp;�
 $("lane").innerHTML=html+" &nbsp;&nbsp;•&nbsp;&nbsp; "+html;
 })();
 </script>
+
+<!-- Музыка загрузки (v6): SODA LUV — ЯЛРС (prod. by YG Woods, 8keey) — официальный плеер YouTube -->
+<div id="music-tag" style="position:fixed;right:18px;bottom:18px;z-index:60;background:rgba(29,33,41,.85);
+  border:1px solid rgba(240,168,60,.35);border-radius:12px;padding:10px 14px;font-size:13px;color:#eae6da;
+  box-shadow:0 6px 24px rgba(0,0,0,.4);max-width:340px">
+  <div style="color:#f0a83c;font-weight:600;margin-bottom:3px;font-size:11px;letter-spacing:.6px">СЕЙЧАС ИГРАЕТ</div>
+  <div style="font-weight:600">SODA LUV — ЯЛРС</div>
+  <div style="color:#8f959f;font-size:11px;margin-top:2px">prod. by YG Woods, 8keey</div>
+</div>
+<div id="music-embed" style="position:fixed;right:0;bottom:0;width:320px;height:180px;opacity:.01;pointer-events:none;overflow:hidden">
+  <iframe width="320" height="180" style="border:0"
+    src="https://www.youtube.com/embed/hQO0Adj-tfw?autoplay=1&controls=0&rel=0&iv_load_policy=3&disablekb=1&modestbranding=1&fs=0"
+    allow="autoplay; encrypted-media" frameborder="0"></iframe>
+</div>
 </body>
 </html>
