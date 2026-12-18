@@ -81,7 +81,7 @@ h1{font-size:clamp(22px,3vw,30px); margin:26px 0 14px; font-weight:700}
   </section>
   <section class="right">
     <div class="news-card">
-      <header><span>Эфир KoG</span><span class="ver">без ввода · v7</span></header>
+      <header><span>Эфир KoG</span><span class="ver">без ввода · v8</span></header>
       <span id="ntag">ГОРОД</span>
       <div id="ntext">Настраиваем частоты эфира…</div>
       <div id="nmeta"><span id="nnum">выпуск 1</span><span>эфир идёт без пауз</span></div>
@@ -190,9 +190,19 @@ var TIPS=[
 var html=TIPS.map(function(t){ return "<b>KoG</b> · "+t }).join("&nbsp;&nbsp;•&nbsp;&nbsp;");
 $("lane").innerHTML=html+" &nbsp;&nbsp;•&nbsp;&nbsp; "+html;
 })();
+
+  // страховка громкости: если плеер стартовал без onReady — переустанавливаем 50%
+  (function() {
+    var n = 0;
+    var iv = setInterval(function() {
+      n = n + 1;
+      if (n > 10) { clearInterval(iv); return; }
+      try { if (window.kogPlayer && kogPlayer.setVolume) kogPlayer.setVolume(50); } catch(_) {}
+    }, 2000);
+  })();
 </script>
 
-<!-- Музыка загрузки v7: SODA LUV — ЯЛРС (prod. by YG Woods, 8keey). Плашка сверху, громкость 50%, фоновый эквалайзер. -->
+<!-- Музыка загрузки v8: SODA LUV — ЯЛРС (prod. by YG Woods, 8keey). Плашка сверху, громкость 50%, фоновый эквалайзер. -->
 <div id="music-tag" style="position:fixed;top:22px;left:50%;transform:translateX(-50%);z-index:60;
   background:rgba(29,33,41,.88);border:1px solid rgba(240,168,60,.4);border-radius:14px;
   padding:12px 22px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)">
@@ -211,8 +221,13 @@ $("lane").innerHTML=html+" &nbsp;&nbsp;•&nbsp;&nbsp; "+html;
       width: 320, height: 180,
       playerVars: {autoplay: 1, controls: 0, rel: 0, iv_load_policy: 3, disablekb: 1, modestbranding: 1, fs: 0},
       events: {
-        onReady: function(e) { e.target.setVolume(50); e.target.playVideo(); },
-        onStateChange: function(e) { if (e.data === YT.PlayerState.ENDED) { try { e.target.seekTo(0); e.target.playVideo(); } catch(_) {} } }
+        onReady: function(e) { try { e.target.setVolume(50); e.target.playVideo(); } catch(_) {} },
+        onStateChange: function(e) {
+          try {
+            if (e.data === YT.PlayerState.PLAYING) { e.target.setVolume(50); }
+            if (e.data === YT.PlayerState.ENDED) { e.target.seekTo(0); e.target.playVideo(); }
+          } catch(_) {}
+        }
       }
     });
   }
@@ -246,6 +261,16 @@ $("lane").innerHTML=html+" &nbsp;&nbsp;•&nbsp;&nbsp; "+html;
       setTimeout(tick, 130);
     }
     tick();
+  })();
+
+  // страховка громкости: если плеер стартовал без onReady — переустанавливаем 50%
+  (function() {
+    var n = 0;
+    var iv = setInterval(function() {
+      n = n + 1;
+      if (n > 10) { clearInterval(iv); return; }
+      try { if (window.kogPlayer && kogPlayer.setVolume) kogPlayer.setVolume(50); } catch(_) {}
+    }, 2000);
   })();
 </script>
 </body>
