@@ -81,7 +81,7 @@ h1{font-size:clamp(22px,3vw,30px); margin:26px 0 14px; font-weight:700}
   </section>
   <section class="right">
     <div class="news-card">
-      <header><span>Эфир KoG</span><span class="ver">без ввода · v6</span></header>
+      <header><span>Эфир KoG</span><span class="ver">без ввода · v7</span></header>
       <span id="ntag">ГОРОД</span>
       <div id="ntext">Настраиваем частоты эфира…</div>
       <div id="nmeta"><span id="nnum">выпуск 1</span><span>эфир идёт без пауз</span></div>
@@ -192,18 +192,61 @@ $("lane").innerHTML=html+" &nbsp;&nbsp;•&nbsp;&nbsp; "+html;
 })();
 </script>
 
-<!-- Музыка загрузки (v6): SODA LUV — ЯЛРС (prod. by YG Woods, 8keey) — официальный плеер YouTube -->
-<div id="music-tag" style="position:fixed;right:18px;bottom:18px;z-index:60;background:rgba(29,33,41,.85);
-  border:1px solid rgba(240,168,60,.35);border-radius:12px;padding:10px 14px;font-size:13px;color:#eae6da;
-  box-shadow:0 6px 24px rgba(0,0,0,.4);max-width:340px">
-  <div style="color:#f0a83c;font-weight:600;margin-bottom:3px;font-size:11px;letter-spacing:.6px">СЕЙЧАС ИГРАЕТ</div>
-  <div style="font-weight:600">SODA LUV — ЯЛРС</div>
-  <div style="color:#8f959f;font-size:11px;margin-top:2px">prod. by YG Woods, 8keey</div>
+<!-- Музыка загрузки v7: SODA LUV — ЯЛРС (prod. by YG Woods, 8keey). Плашка сверху, громкость 50%, фоновый эквалайзер. -->
+<div id="music-tag" style="position:fixed;top:22px;left:50%;transform:translateX(-50%);z-index:60;
+  background:rgba(29,33,41,.88);border:1px solid rgba(240,168,60,.4);border-radius:14px;
+  padding:12px 22px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)">
+  <div style="color:#f0a83c;font-weight:700;font-size:11px;letter-spacing:1.4px;margin-bottom:4px">СЕЙЧАС ИГРАЕТ</div>
+  <div style="font-weight:700;font-size:17px;color:#eae6da">SODA LUV — ЯЛРС</div>
+  <div style="color:#8f959f;font-size:12px;margin-top:2px">prod. by YG Woods, 8keey</div>
 </div>
-<div id="music-embed" style="position:fixed;right:0;bottom:0;width:320px;height:180px;opacity:.01;pointer-events:none;overflow:hidden">
-  <iframe width="320" height="180" style="border:0"
-    src="https://www.youtube.com/embed/hQO0Adj-tfw?autoplay=1&controls=0&rel=0&iv_load_policy=3&disablekb=1&modestbranding=1&fs=0"
-    allow="autoplay; encrypted-media" frameborder="0"></iframe>
-</div>
+<div id="eqbar" style="position:fixed;left:0;right:0;bottom:0;height:190px;z-index:0;display:flex;
+  align-items:flex-end;gap:8px;padding:0 26px;pointer-events:none;opacity:.8"></div>
+<div id="yt-holder" style="position:fixed;right:0;bottom:0;width:320px;height:180px;opacity:.01;pointer-events:none;overflow:hidden"></div>
+<script>
+  var kogPlayer = null;
+  function onYouTubeIframeAPIReady() {
+    kogPlayer = new YT.Player('yt-holder', {
+      videoId: 'hQO0Adj-tfw',
+      width: 320, height: 180,
+      playerVars: {autoplay: 1, controls: 0, rel: 0, iv_load_policy: 3, disablekb: 1, modestbranding: 1, fs: 0},
+      events: {
+        onReady: function(e) { e.target.setVolume(50); e.target.playVideo(); },
+        onStateChange: function(e) { if (e.data === YT.PlayerState.ENDED) { try { e.target.seekTo(0); e.target.playVideo(); } catch(_) {} } }
+      }
+    });
+  }
+  (function() {
+    var s = document.createElement('script');
+    s.src = 'https://www.youtube.com/iframe_api';
+    document.body.appendChild(s);
+  })();
+  // Декоративный эквалайзер (синхронизация по времени, без анализа звука)
+  (function() {
+    var bar = document.getElementById('eqbar');
+    if (!bar) return;
+    var N = 34, cols = [], t0 = Date.now();
+    for (var i = 0; i < N; i++) {
+      var d = document.createElement('div');
+      var hue = 38 + (i / N) * -10 + (i % 3) * 2;
+      var col = i < N * 0.62 ? '#f0a83c' : '#ff5a7d';
+      d.style.cssText = 'flex:1;border-radius:7px 7px 0 0;background:linear-gradient(to top,' + col + 'cc,' + col + '22);height:8%;transition:height .13s ease-out;box-shadow:0 0 12px ' + col + '55';
+      bar.appendChild(d); cols.push(d);
+    }
+    function tick() {
+      var t = (Date.now() - t0) / 1000;
+      for (var i = 0; i < N; i++) {
+        var w1 = Math.sin(t * 2.4 + i * 0.55);
+        var w2 = Math.sin(t * 1.1 - i * 0.23 + 1.7);
+        var beat = Math.pow(Math.abs(Math.sin(t * Math.PI * 0.8)), 3);
+        var v = 0.18 + 0.3 * (0.5 + 0.5 * w1) * (0.6 + 0.4 * w2) + beat * 0.3 * (0.5 + 0.5 * Math.sin(i * 0.9 + t));
+        v = Math.max(0.06, Math.min(0.92, v));
+        cols[i].style.height = Math.round(v * 100) + '%';
+      }
+      setTimeout(tick, 130);
+    }
+    tick();
+  })();
+</script>
 </body>
 </html>
