@@ -192,7 +192,7 @@ $("lane").innerHTML=html+" &nbsp;&nbsp;•&nbsp;&nbsp; "+html;
 })();
 </script>
 
-<!-- Музыка загрузки v12: очередь треков (mp3 + официальный YouTube-embed), после конца трека играет следующий, случайный старт. -->
+<!-- Музыка загрузки v13: 4 mp3 в репо (в т.ч. ОУ ЕС), случайный старт, после конца трека играет следующий по кругу. -->
 <div id="music-tag" style="position:fixed;top:22px;left:50%;transform:translateX(-50%);z-index:60;
   background:rgba(29,33,41,.88);border:1px solid rgba(240,168,60,.4);border-radius:14px;
   padding:12px 22px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)">
@@ -203,18 +203,14 @@ $("lane").innerHTML=html+" &nbsp;&nbsp;•&nbsp;&nbsp; "+html;
 </div>
 <div id="eqbar" style="position:fixed;left:0;right:0;bottom:0;height:190px;z-index:0;display:flex;
   align-items:flex-end;gap:8px;padding:0 26px;pointer-events:none;opacity:.8"></div>
-<div id="ytp" style="position:fixed;left:-9999px;top:0;width:2px;height:2px;overflow:hidden;opacity:0.001"></div>
 <audio id="bgm" preload="auto" style="display:none"></audio>
-<script src="https://www.youtube.com/iframe_api"></script>
 <script>
   (function() {
     var TRACKS = [
-      { yt: "ZyKcZ4IYrtM", title: "daybe feat. ГЛЕБАС — ОУ ЕС", sub: "VK Records / Vertigo Label" },
+      { file: "music/oues.mp3",  title: "daybe feat. ГЛЕБАС — ОУ ЕС", sub: "VK Records / Vertigo Label" },
       { file: "music/yalrs.mp3", title: "SODA LUV — ЯЛРС", sub: "prod. by YG Woods, 8keey" },
       { file: "music/enzro.mp3", title: "ENZRO — Ты не бойся ночи", sub: "2026" },
-      { file: "music/fell.mp3", title: "FELLWALKERR — Оу привет, утренняя зарядочка", sub: "мем бэтмен шалун" },
-      { yt: "ZkYCTfXw6Oo", title: "daybe feat. ЛЯЛЬКА — Круче", sub: "Студия СОЮЗ" },
-      { yt: "Sy7IAak1Bjo", title: "daybe — Диджей", sub: "VK Records" }
+      { file: "music/fell.mp3",  title: "FELLWALKERR — Оу привет, утренняя зарядочка", sub: "мем бэтмен шалун" }
     ];
     var q = [];
     for (var i = 0; i < TRACKS.length; i++) q.push(i);
@@ -224,58 +220,18 @@ $("lane").innerHTML=html+" &nbsp;&nbsp;•&nbsp;&nbsp; "+html;
     }
     var qi = 0;
     var a = document.getElementById("bgm");
-    var ytp = null, ytReady = false, ytFails = 0;
-    var VOL = 1; /* тот же уровень, что у mp3: 1 из 100 */
-    function titleEl(){ return document.getElementById("mt-title"); }
-    function subEl(){ return document.getElementById("mt-sub"); }
-    function stopYT(){ if (ytp) { try { ytp.stopVideo(); } catch(_) {} } }
-    function stopMp3(){ try { a.pause(); a.removeAttribute("src"); a.load(); } catch(_) {} }
     function playCurrent() {
       var tr = TRACKS[q[qi]];
       if (!tr) return;
-      if (tr.file) {
-        stopYT();
-        a.volume = 0.01;
-        a.src = tr.file;
-        var p = a.play(); if (p && p.catch) p.catch(function(){});
-        titleEl().textContent = tr.title;
-        subEl().textContent = tr.sub || "";
-      } else {
-        stopMp3();
-        if (!ytReady || ytFails >= 2) { advance(1); return; }
-        try {
-          ytp.loadVideoById(tr.yt);
-          ytp.setVolume(VOL);
-          titleEl().textContent = tr.title;
-          subEl().textContent = tr.sub || "";
-        } catch(_) { ytFails++; advance(1); }
-      }
+      a.volume = 0.01;
+      a.src = tr.file;
+      var p = a.play(); if (p && p.catch) p.catch(function(){});
+      document.getElementById("mt-title").textContent = tr.title;
+      document.getElementById("mt-sub").textContent = tr.sub || "";
     }
-    function advance(d) { qi = (qi + d + q.length) % q.length; playCurrent(); }
-    a.addEventListener("ended", function(){ advance(1); });
-    a.addEventListener("error", function(){ advance(1); });
-    window.onYouTubeIframeAPIReady = function() {
-      ytp = new YT.Player("ytp", {
-        height: "2", width: "2", videoId: "",
-        playerVars: { autoplay: 0, controls: 0, disablekb: 1, playsinline: 1, fs: 0 },
-        events: {
-          onReady: function(){ ytReady = true; try { ytp.setVolume(VOL); } catch(_) {} },
-          onStateChange: function(e){
-            if (e.data === 0) advance(1); /* ENDED -> следующий */
-          },
-          onError: function(){ ytFails++; advance(1); }
-        }
-      });
-    };
-    /* если YouTube API не пришёл — очередь из одних mp3 */
-    setTimeout(function(){
-      if (!ytReady) {
-        TRACKS = TRACKS.filter(function(t){ return !t.yt; });
-        q.length = 0;
-        for (var i = 0; i < TRACKS.length; i++) q.push(i);
-        qi = qi % q.length;
-      }
-    }, 12000);
+    function advance() { qi = (qi + 1) % q.length; playCurrent(); }
+    a.addEventListener("ended", advance);
+    a.addEventListener("error", advance);
     qi = Math.floor(Math.random() * q.length);
     playCurrent();
   })();
