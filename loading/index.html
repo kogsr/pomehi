@@ -190,60 +190,38 @@ var TIPS=[
 var html=TIPS.map(function(t){ return "<b>KoG</b> · "+t }).join("&nbsp;&nbsp;•&nbsp;&nbsp;");
 $("lane").innerHTML=html+" &nbsp;&nbsp;•&nbsp;&nbsp; "+html;
 })();
-
-  // страховка громкости: если плеер стартовал без onReady — переустанавливаем 50%
-  (function() {
-    var n = 0;
-    var iv = setInterval(function() {
-      n = n + 1;
-      if (n > 10) { clearInterval(iv); return; }
-      try { if (window.kogPlayer && kogPlayer.setVolume) kogPlayer.setVolume(50); } catch(_) {}
-    }, 2000);
-  })();
 </script>
 
-<!-- Музыка загрузки v8: SODA LUV — ЯЛРС (prod. by YG Woods, 8keey). Плашка сверху, громкость 50%, фоновый эквалайзер. -->
+<!-- Музыка загрузки v9: прямые mp3, случайный трек на каждую загрузку, громкость 40%. -->
 <div id="music-tag" style="position:fixed;top:22px;left:50%;transform:translateX(-50%);z-index:60;
   background:rgba(29,33,41,.88);border:1px solid rgba(240,168,60,.4);border-radius:14px;
   padding:12px 22px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)">
   <div style="color:#f0a83c;font-weight:700;font-size:11px;letter-spacing:1.4px;margin-bottom:4px">СЕЙЧАС ИГРАЕТ</div>
-  <div style="font-weight:700;font-size:17px;color:#eae6da">SODA LUV — ЯЛРС</div>
-  <div style="color:#8f959f;font-size:12px;margin-top:2px">prod. by YG Woods, 8keey</div>
+  <div id="mt-title" style="font-weight:700;font-size:17px;color:#eae6da"></div>
+  <div id="mt-sub" style="color:#8f959f;font-size:12px;margin-top:2px"></div>
 </div>
 <div id="eqbar" style="position:fixed;left:0;right:0;bottom:0;height:190px;z-index:0;display:flex;
   align-items:flex-end;gap:8px;padding:0 26px;pointer-events:none;opacity:.8"></div>
-<div id="yt-holder" style="position:fixed;right:0;bottom:0;width:320px;height:180px;opacity:.01;pointer-events:none;overflow:hidden"></div>
+<audio id="bgm" autoplay loop preload="auto" style="display:none"></audio>
 <script>
-  var kogPlayer = null;
-  function onYouTubeIframeAPIReady() {
-    kogPlayer = new YT.Player('yt-holder', {
-      videoId: 'hQO0Adj-tfw',
-      width: 320, height: 180,
-      playerVars: {autoplay: 1, controls: 0, rel: 0, iv_load_policy: 3, disablekb: 1, modestbranding: 1, fs: 0},
-      events: {
-        onReady: function(e) { try { e.target.setVolume(50); e.target.playVideo(); } catch(_) {} },
-        onStateChange: function(e) {
-          try {
-            if (e.data === YT.PlayerState.PLAYING) { e.target.setVolume(50); }
-            if (e.data === YT.PlayerState.ENDED) { e.target.seekTo(0); e.target.playVideo(); }
-          } catch(_) {}
-        }
-      }
-    });
-  }
   (function() {
-    var s = document.createElement('script');
-    s.src = 'https://www.youtube.com/iframe_api';
-    document.body.appendChild(s);
+    var TRACKS = [
+      { file: "music/yalrs.mp3", title: "SODA LUV — ЯЛРС", sub: "prod. by YG Woods, 8keey" },
+      { file: "music/enzro.mp3", title: "ENZRO — Ты не бойся ночи", sub: "2026" }
+    ];
+    var pick = TRACKS[Math.floor(Math.random() * TRACKS.length)];
+    var a = document.getElementById("bgm");
+    a.src = pick.file;
+    try { a.volume = 0.4; } catch(_) {}
+    document.getElementById("mt-title").textContent = pick.title;
+    document.getElementById("mt-sub").textContent = pick.sub || "";
   })();
-  // Декоративный эквалайзер (синхронизация по времени, без анализа звука)
   (function() {
     var bar = document.getElementById('eqbar');
     if (!bar) return;
     var N = 34, cols = [], t0 = Date.now();
     for (var i = 0; i < N; i++) {
       var d = document.createElement('div');
-      var hue = 38 + (i / N) * -10 + (i % 3) * 2;
       var col = i < N * 0.62 ? '#f0a83c' : '#ff5a7d';
       d.style.cssText = 'flex:1;border-radius:7px 7px 0 0;background:linear-gradient(to top,' + col + 'cc,' + col + '22);height:8%;transition:height .13s ease-out;box-shadow:0 0 12px ' + col + '55';
       bar.appendChild(d); cols.push(d);
@@ -262,16 +240,5 @@ $("lane").innerHTML=html+" &nbsp;&nbsp;•&nbsp;&nbsp; "+html;
     }
     tick();
   })();
-
-  // страховка громкости: если плеер стартовал без onReady — переустанавливаем 50%
-  (function() {
-    var n = 0;
-    var iv = setInterval(function() {
-      n = n + 1;
-      if (n > 10) { clearInterval(iv); return; }
-      try { if (window.kogPlayer && kogPlayer.setVolume) kogPlayer.setVolume(50); } catch(_) {}
-    }, 2000);
-  })();
 </script>
 </body>
-</html>
