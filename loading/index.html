@@ -192,7 +192,7 @@ $("lane").innerHTML=html+" &nbsp;&nbsp;•&nbsp;&nbsp; "+html;
 })();
 </script>
 
-<!-- Музыка загрузки v9: прямые mp3, случайный трек на каждую загрузку, громкость 40%. -->
+<!-- Музыка загрузки v10: прямые mp3, случайный трек на каждую загрузку, громкость 40%. -->
 <div id="music-tag" style="position:fixed;top:22px;left:50%;transform:translateX(-50%);z-index:60;
   background:rgba(29,33,41,.88);border:1px solid rgba(240,168,60,.4);border-radius:14px;
   padding:12px 22px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)">
@@ -207,7 +207,8 @@ $("lane").innerHTML=html+" &nbsp;&nbsp;•&nbsp;&nbsp; "+html;
   (function() {
     var TRACKS = [
       { file: "music/yalrs.mp3", title: "SODA LUV — ЯЛРС", sub: "prod. by YG Woods, 8keey" },
-      { file: "music/enzro.mp3", title: "ENZRO — Ты не бойся ночи", sub: "2026" }
+      { file: "music/enzro.mp3", title: "ENZRO — Ты не бойся ночи", sub: "2026" },
+      { file: "music/fell.mp3", title: "FELLWALKERR — Оу привет, утренняя зарядочка", sub: "мем бэтмен шалун" }
     ];
     var pick = TRACKS[Math.floor(Math.random() * TRACKS.length)];
     var a = document.getElementById("bgm");
